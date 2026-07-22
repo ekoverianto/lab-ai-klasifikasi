@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorium Klasifikasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #1B2430;
+    --ink-2: #232D3D;
+    --ink-3: #2C3A4F;
+    --parchment: #F1E9D8;
+    --parchment-dim: #E4D9C2;
+    --amber: #E8A33D;
+    --amber-dim: #C98A2E;
+    --teal: #3E7C7B;
+    --coral: #D2554A;
+    --violet: #8A6FDF;
+    --text-light: #F1E9D8;
+    --text-dim: #B9C2CE;
+  }
+  *{ box-sizing: border-box; }
+  html, body{
+    margin:0; padding:0; min-height:100%;
+    background: var(--ink);
+    color: var(--text-light);
+    font-family: 'Inter', sans-serif;
+  }
+  h1,h2{ font-family:'Fraunces', serif; margin:0; }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color: var(--amber); margin:0 0 8px;
+  }
+  .screen{ display:none; min-height:100vh; }
+  .screen.active{ display:flex; }
+
+  /* ---------- MENU ---------- */
+  #menu{ align-items:center; justify-content:center; padding:32px 16px; }
+  .menu-card{
+    max-width: 640px; width:100%;
+    background: var(--ink-2);
+    border: 1px solid var(--ink-3);
+    border-radius: 18px;
+    padding: 40px 36px;
+  }
+  .menu-card h1{ font-size: 32px; font-weight:600; color: var(--text-light); }
+  .lede{ color: var(--text-dim); font-size:15px; line-height:1.6; margin: 12px 0 30px; max-width:56ch; }
+  .field{ margin-bottom: 26px; }
+  .field h2{ font-size:15px; font-weight:500; color: var(--text-light); margin-bottom:12px;
+    display:flex; align-items:center; gap:8px; }
+  .field h2 .num{
+    font-family:'Space Mono', monospace; font-size:11px; color:var(--ink);
+    background: var(--amber); width:20px; height:20px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .option-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap:10px; }
+  .opt-btn{
+    background: var(--ink-3); border: 1.5px solid transparent; border-radius:12px;
+    color: var(--text-light); padding: 12px 8px 12px; cursor:pointer;
+    font-family:'Inter'; font-size:13px; font-weight:500;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .opt-btn:hover{ background:#324158; }
+  .opt-btn.selected{ border-color: var(--amber); background:#3A2E1D; color:var(--amber); }
+  .opt-btn:active{ transform: scale(.97); }
+  .opt-btn .preview{ display:flex; gap:4px; height:30px; align-items:center; }
+  .opt-btn .preview svg{ width:26px; height:26px; }
+  .opt-btn .timeval{ font-family:'Space Mono', monospace; font-size:16px; }
+  .primary-btn{
+    width:100%; padding:15px; border:none; border-radius:12px;
+    background: var(--amber); color:#2B1B04; font-weight:600; font-size:15px;
+    font-family:'Inter'; cursor:pointer; margin-top:8px;
+    transition: background .15s, transform .1s;
+  }
+  .primary-btn:hover{ background:#F0AE4B; }
+  .primary-btn:active{ transform: scale(.98); }
+  .primary-btn:disabled{ background:#5b5445; color:#8c8778; cursor:not-allowed; }
+  .secondary-btn{
+    padding:10px 18px; border-radius:10px; border:1.5px solid var(--ink-3);
+    background:transparent; color: var(--text-light); font-family:'Inter'; font-weight:500;
+    font-size:13px; cursor:pointer; white-space:nowrap;
+  }
+  .secondary-btn:hover{ border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- GAME ---------- */
+  #game{ flex-direction:column; padding: 18px 20px 40px; width:100%; }
+  .game-header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    max-width: 1080px; margin: 0 auto 6px; width:100%;
+  }
+  .brand{ font-family:'Fraunces', serif; font-size:18px; font-weight:600; color:var(--text-light); }
+  .timer-wrap{ position:relative; width:60px; height:60px; flex-shrink:0; }
+  .timer-ring{ width:60px; height:60px; transform: rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--ink-3); stroke-width:8; }
+  .ring-fg{ fill:none; stroke:var(--amber); stroke-width:8; stroke-linecap:round;
+    transition: stroke-dasharray .3s linear, stroke .3s; }
+  #timerText{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Space Mono', monospace; font-size:16px; font-weight:700; color: var(--text-light);
+  }
+  .instructions{
+    text-align:center; color: var(--text-dim); font-size:13.5px; max-width:1080px;
+    margin: 4px auto 16px;
+  }
+  #gameArea{
+    position:relative; width:100%; max-width:1080px; margin: 0 auto;
+    display:flex; gap:20px; align-items:flex-start;
+  }
+  .table-wrap{
+    flex: 1 1 620px; background: var(--ink-2); border:1px solid var(--ink-3);
+    border-radius:16px; padding: 6px; overflow:hidden;
+  }
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    font-family:'Space Mono', monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    color: var(--text-dim); text-align:left; padding:10px 12px; border-bottom:1px solid var(--ink-3);
+  }
+  tbody td{ padding:8px 12px; border-bottom:1px solid var(--ink-3); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  .part-cell, .color-cell{ vertical-align:middle; }
+  .part-inner{ display:flex; align-items:center; gap:10px; }
+  .part-inner svg{ width:44px; height:44px; flex-shrink:0; }
+  .part-name{ font-size:12.5px; color: var(--text-dim); white-space:nowrap; }
+  .color-inner{ display:flex; align-items:center; gap:8px; }
+  .color-dot{ width:16px; height:16px; border-radius:50%; border:2px solid rgba(241,233,216,.5); flex-shrink:0; }
+  .color-name{ font-size:13px; white-space:nowrap; }
+  .drop-cell{ width:110px; }
+  .drop-slot{
+    height:52px; border:2px dashed var(--ink-3); border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; color:#5b6674; text-align:center; padding:2px;
+  }
+  .drop-slot.filled{ border-style:solid; border-color: transparent; }
+  .drop-slot.correct{ border: 2px solid var(--teal); background: rgba(62,124,123,.14); }
+  .drop-slot.wrong{ border: 2px solid var(--coral); background: rgba(210,85,74,.14); }
+
+  .tray-wrap{
+    flex: 0 0 240px; background: var(--ink-2); border:1px solid var(--ink-3);
+    border-radius:16px; padding: 14px; position:relative; min-height:320px;
+  }
+  .tray-label{ font-family:'Space Mono', monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:.08em; color: var(--text-dim); margin-bottom:8px; display:block; }
+
+  .drag-layer{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:20; }
+  .head-token{
+    position:absolute; width:56px; height:56px; cursor:grab;
+    touch-action:none; user-select:none; -webkit-user-select:none; pointer-events:auto;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,.35));
+  }
+  .head-token svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .head-token.dragging{ cursor:grabbing; filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)); }
+  .head-token.locked{ pointer-events:none; opacity:.55; }
+
+  @media (max-width: 800px){
+    #gameArea{ flex-direction:column; }
+    .tray-wrap{ flex:1 1 auto; width:100%; min-height:220px; }
+  }
+
+  /* ---------- RESULT OVERLAY ---------- */
+  .overlay{
+    display:none; position:fixed; inset:0; background: rgba(10,14,20,.72);
+    align-items:center; justify-content:center; padding:20px; z-index:1000;
+  }
+  .overlay.active{ display:flex; }
+  .result-card{
+    background: var(--parchment); color: var(--ink); border-radius:18px;
+    padding: 32px 30px; max-width: 460px; width:100%; max-height:88vh; overflow-y:auto;
+  }
+  .result-card h2{ font-size:24px; color:var(--ink); }
+  .score-wrap{ display:flex; align-items:center; gap:18px; margin: 18px 0; }
+  .score-ring{ width:84px; height:84px; flex-shrink:0; }
+  .score-msg{ font-size:14px; color:#4a4030; line-height:1.5; }
+  #breakdown{ border-top:1px solid var(--parchment-dim); padding-top:14px; margin-top:6px; }
+  .breakdown-row{
+    display:flex; align-items:center; gap:10px; font-size:13px; padding:7px 0;
+    border-bottom: 1px dashed var(--parchment-dim);
+  }
+  .breakdown-row .dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .breakdown-row .label{ flex:1; }
+  .breakdown-row .val{ font-family:'Space Mono', monospace; font-weight:700; }
+  .result-actions{ display:flex; gap:10px; margin-top:22px; }
+  .result-actions button{ flex:1; padding:12px; border-radius:10px; border:none; font-family:'Inter'; font-weight:600; cursor:pointer; font-size:13.5px; }
+  #retryBtn{ background: var(--ink); color: var(--parchment); }
+  #menuBtn{ background: transparent; border:1.5px solid #b8ab8c !important; color:var(--ink); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <section id="menu" class="screen active">
+    <div class="menu-card">
+      <p class="eyebrow">Eksperimen interaktif</p>
+      <h1>Laboratorium Klasifikasi</h1>
+      <p class="lede">Setiap baris tabel berisi ciri seekor hewan: bagian tubuh dan warna bulunya. Tugasmu: seret kepala hewan yang tepat ke kolom kelas berdasarkan ciri-ciri itu — persis seperti model klasifikasi menebak label dari fitur yang diamati.</p>
+
+      <div class="field">
+        <h2><span class="num">1</span>Jumlah kelas</h2>
+        <div class="option-grid" id="classOptions"></div>
+      </div>
+
+      <div class="field">
+        <h2><span class="num">2</span>Jumlah baris (total)</h2>
+        <div class="option-grid" id="rowOptions"></div>
+      </div>
+
+      <div class="field">
+        <h2><span class="num">3</span>Waktu pengelompokan</h2>
+        <div class="option-grid" id="timeOptions"></div>
+      </div>
+
+      <button class="primary-btn" id="startBtn" disabled>Pilih opsi di atas untuk mulai</button>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="game-header">
+      <div class="brand">Laboratorium Klasifikasi</div>
+      <div class="timer-wrap">
+        <svg class="timer-ring" viewBox="0 0 60 60">
+          <circle class="ring-bg" cx="30" cy="30" r="24"></circle>
+          <circle class="ring-fg" id="ringFg" cx="30" cy="30" r="24"></circle>
+        </svg>
+        <span id="timerText">30</span>
+      </div>
+      <button class="secondary-btn" id="finishBtn">Selesai</button>
+    </div>
+    <p class="instructions">Cocokkan tiap baris dengan kepala hewan yang sesuai berdasarkan bentuk bagian tubuh dan warna bulunya.</p>
+    <div id="gameArea">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Bagian tubuh</th><th>Warna bulu</th><th>Kelas</th></tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="tray-wrap" id="trayWrap">
+        <span class="tray-label">Kepala hewan</span>
+      </div>
+      <div class="drag-layer" id="dragLayer"></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="result-card">
+    <p class="eyebrow" style="color:var(--amber-dim)">Hasil eksperimen</p>
+    <h2>Analisis klasifikasi</h2>
+    <div class="score-wrap">
+      <svg class="score-ring" viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="34" fill="none" stroke="#e4d9c2" stroke-width="9"></circle>
+        <circle id="scoreRing" cx="42" cy="42" r="34" fill="none" stroke="#E8A33D" stroke-width="9"
+          stroke-linecap="round" transform="rotate(-90 42 42)"></circle>
+        <text id="scoreNum" x="42" y="48" text-anchor="middle" font-family="Space Mono, monospace" font-size="18" font-weight="700" fill="#1B2430">0%</text>
+      </svg>
+      <div class="score-msg" id="scoreMsg"></div>
+    </div>
+    <div id="breakdown"></div>
+    <div class="result-actions">
+      <button id="retryBtn">Ulangi soal ini</button>
+      <button id="menuBtn">Pengaturan baru</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // ---------- CONFIG ----------
+  var CLASS_COUNTS = [2,3];
+  var ROW_OPTIONS = [3,5,8,10];
+  var TIME_OPTIONS = [10,20,30,40,50,60];
+  var PART_TYPES = ['ear','tail','paw'];
+  var PART_NAMES = { ear:'Telinga', tail:'Ekor', paw:'Kaki/telapak' };
+  var STROKE = '#1B2430';
+
+  var CLASS_DEFS = {
+    cat:    { name:'Kucing',  color:'#E8A33D', palette:['#E8A33D','#8B93A1','#2C333D'] },
+    dog:    { name:'Anjing',  color:'#3E7C7B', palette:['#8B5E34','#2C333D','#EDE7DA'] },
+    rabbit: { name:'Kelinci', color:'#8A6FDF', palette:['#EDE7DA','#8B93A1','#8B5E34'] }
+  };
+  var COLOR_NAMES = {
+    '#E8A33D':'Oranye', '#8B93A1':'Abu-abu', '#2C333D':'Hitam',
+    '#8B5E34':'Coklat', '#EDE7DA':'Putih'
+  };
+
+  var state = { classIds:[], totalRows:null, seconds:null, remaining:0, timerId:null, rows:[], occupancy:{}, locked:false };
+
+  // ---------- SVG PARTS ----------
+  function ear(classId, color){
+    if(classId === 'cat'){
+      return '<polygon points="50,10 18,86 82,86" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+             '<polygon points="50,34 34,80 66,80" fill="rgba(255,255,255,.28)"/>';
+    }
+    if(classId === 'dog'){
+      return '<path d="M50,12 C22,12 10,48 24,80 C34,98 66,98 76,80 C90,48 78,12 50,12 Z" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+             '<ellipse cx="50" cy="58" rx="16" ry="24" fill="rgba(255,255,255,.2)"/>';
+    }
+    return '<rect x="30" y="6" width="40" height="88" rx="20" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+           '<rect x="40" y="20" width="20" height="60" rx="10" fill="rgba(255,255,255,.25)"/>';
+  }
+
+  function tail(classId, color){
+    if(classId === 'cat'){
+      return '<path d="M18,90 C16,58 70,64 62,28 C57,8 34,6 24,14" fill="none" stroke="'+color+'" stroke-width="14" stroke-linecap="round"/>';
+    }
+    if(classId === 'dog'){
+      return '<path d="M20,88 C20,50 40,54 46,30 C50,14 68,8 78,16 C82,20 76,30 66,32 C54,36 54,54 48,68 C42,84 30,90 20,88 Z" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>';
+    }
+    return '<circle cx="50" cy="55" r="30" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+           '<circle cx="38" cy="42" r="7" fill="rgba(255,255,255,.3)"/>' +
+           '<circle cx="62" cy="66" r="6" fill="rgba(255,255,255,.2)"/>';
+  }
+
+  function toeClaw(cx, cy, r, color){
+    var d = 'M'+(cx-r)+','+(cy+r*0.6)+
+      ' C'+(cx-r)+','+(cy-r*0.6)+' '+(cx-r*0.3)+','+(cy-r*1.7)+' '+cx+','+(cy-r*1.9)+
+      ' C'+(cx+r*0.3)+','+(cy-r*1.7)+' '+(cx+r)+','+(cy-r*0.6)+' '+(cx+r)+','+(cy+r*0.6)+
+      ' C'+(cx+r*0.55)+','+(cy+r*1.25)+' '+(cx-r*0.55)+','+(cy+r*1.25)+' '+(cx-r)+','+(cy+r*0.6)+
+      ' Z';
+    return '<path d="'+d+'" fill="'+color+'" stroke="'+STROKE+'" stroke-width="4" stroke-linejoin="round"/>';
+  }
+
+  function paw(classId, color){
+    if(classId === 'cat'){
+      return '<ellipse cx="50" cy="66" rx="30" ry="24" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+             toeClaw(24,30,10,color) +
+             toeClaw(46,16,10,color) +
+             toeClaw(68,18,10,color) +
+             toeClaw(86,34,9,color);
+    }
+    if(classId === 'dog'){
+      return '<ellipse cx="50" cy="66" rx="30" ry="24" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+             '<circle cx="24" cy="30" r="10" fill="'+color+'" stroke="'+STROKE+'" stroke-width="4"/>' +
+             '<circle cx="46" cy="16" r="10" fill="'+color+'" stroke="'+STROKE+'" stroke-width="4"/>' +
+             '<circle cx="68" cy="18" r="10" fill="'+color+'" stroke="'+STROKE+'" stroke-width="4"/>' +
+             '<circle cx="86" cy="34" r="9" fill="'+color+'" stroke="'+STROKE+'" stroke-width="4"/>' +
+             '<polygon points="24,20 30,20 27,8" fill="'+STROKE+'"/>' +
+             '<polygon points="46,6 52,6 49,-4" fill="'+STROKE+'" transform="translate(0,10)"/>';
+    }
+    return '<rect x="34" y="10" width="32" height="80" rx="16" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+           '<line x1="42" y1="82" x2="42" y2="70" stroke="'+STROKE+'" stroke-width="3"/>' +
+           '<line x1="50" y1="86" x2="50" y2="72" stroke="'+STROKE+'" stroke-width="3"/>' +
+           '<line x1="58" y1="82" x2="58" y2="70" stroke="'+STROKE+'" stroke-width="3"/>';
+  }
+
+  function partSVG(classId, partType, color){
+    var inner = partType === 'ear' ? ear(classId,color) : partType === 'tail' ? tail(classId,color) : paw(classId,color);
+    return '<svg viewBox="0 0 100 100">'+inner+'</svg>';
+  }
+
+  // ---------- SVG HEADS (class icons) ----------
+  function headSVG(classId){
+    var color = CLASS_DEFS[classId].color;
+    var inner = '';
+    if(classId === 'cat'){
+      inner =
+        '<polygon points="28,26 12,4 34,20" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+        '<polygon points="72,26 88,4 66,20" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="55" r="38" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+        '<circle cx="38" cy="50" r="5" fill="'+STROKE+'"/><circle cx="62" cy="50" r="5" fill="'+STROKE+'"/>' +
+        '<polygon points="50,60 45,68 55,68" fill="#D2554A"/>' +
+        '<line x1="12" y1="62" x2="34" y2="66" stroke="'+STROKE+'" stroke-width="2.5"/>' +
+        '<line x1="12" y1="70" x2="34" y2="70" stroke="'+STROKE+'" stroke-width="2.5"/>' +
+        '<line x1="66" y1="66" x2="88" y2="62" stroke="'+STROKE+'" stroke-width="2.5"/>' +
+        '<line x1="66" y1="70" x2="88" y2="70" stroke="'+STROKE+'" stroke-width="2.5"/>';
+    } else if(classId === 'dog'){
+      inner =
+        '<path d="M14,30 C6,50 10,72 24,82 C20,60 22,42 30,28 Z" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M86,30 C94,50 90,72 76,82 C80,60 78,42 70,28 Z" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="52" r="36" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+        '<ellipse cx="50" cy="76" rx="20" ry="16" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+        '<circle cx="38" cy="46" r="5" fill="'+STROKE+'"/><circle cx="62" cy="46" r="5" fill="'+STROKE+'"/>' +
+        '<ellipse cx="50" cy="78" rx="6" ry="5" fill="'+STROKE+'"/>';
+    } else {
+      inner =
+        '<rect x="24" y="2" width="18" height="52" rx="9" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" transform="rotate(-8 33 28)"/>' +
+        '<rect x="58" y="2" width="18" height="52" rx="9" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5" transform="rotate(8 67 28)"/>' +
+        '<circle cx="50" cy="62" r="34" fill="'+color+'" stroke="'+STROKE+'" stroke-width="5"/>' +
+        '<circle cx="39" cy="58" r="5" fill="'+STROKE+'"/><circle cx="61" cy="58" r="5" fill="'+STROKE+'"/>' +
+        '<polygon points="50,66 46,73 54,73" fill="#D2554A"/>';
+    }
+    return '<svg viewBox="0 0 100 100">'+inner+'</svg>';
+  }
+
+  // ---------- MENU BUILD ----------
+  var classOptionsEl = document.getElementById('classOptions');
+  var rowOptionsEl = document.getElementById('rowOptions');
+  var timeOptionsEl = document.getElementById('timeOptions');
+  var startBtn = document.getElementById('startBtn');
+
+  CLASS_COUNTS.forEach(function(n){
+    var ids = Object.keys(CLASS_DEFS).slice(0,n);
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    var preview = ids.map(function(id){ return headSVG(id); }).join('');
+    var names = ids.map(function(id){ return CLASS_DEFS[id].name; }).join(', ');
+    btn.innerHTML = '<div class="preview">'+preview+'</div><span>'+n+' kelas</span><span style="font-size:10.5px;color:#93a0af">'+names+'</span>';
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#classOptions .opt-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      state.classIds = ids;
+      checkReady();
+    });
+    classOptionsEl.appendChild(btn);
+  });
+
+  ROW_OPTIONS.forEach(function(n){
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = '<span class="timeval">'+n+'</span><span>baris</span>';
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#rowOptions .opt-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      state.totalRows = n;
+      checkReady();
+    });
+    rowOptionsEl.appendChild(btn);
+  });
+
+  TIME_OPTIONS.forEach(function(t){
+    var btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = '<span class="timeval">'+t+'s</span><span>detik</span>';
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#timeOptions .opt-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      state.seconds = t;
+      checkReady();
+    });
+    timeOptionsEl.appendChild(btn);
+  });
+
+  function checkReady(){
+    if(state.classIds.length && state.totalRows && state.seconds){
+      startBtn.disabled = false;
+      startBtn.textContent = 'Mulai eksperimen';
+    }
+  }
+  startBtn.addEventListener('click', startGame);
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ---------- GAME SETUP ----------
+  var tableBody = document.getElementById('tableBody');
+  var trayWrap = document.getElementById('trayWrap');
+  var gameArea = document.getElementById('gameArea');
+  var dragLayer = document.getElementById('dragLayer');
+  var tokens = [];
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function buildRows(){
+    var rows = [];
+    for(var i=0;i<state.totalRows;i++){
+      var classId = pick(state.classIds);
+      var partType = pick(PART_TYPES);
+      var color = pick(CLASS_DEFS[classId].palette);
+      rows.push({ id: 'row'+i, classId: classId, partType: partType, color: color });
+    }
+    return rows;
+  }
+
+  function startGame(){
+    state.locked = false;
+    state.rows = buildRows();
+    state.occupancy = {};
+    showScreen('game');
+    renderTable();
+    buildTokens();
+    layoutTrayHeights();
+    startTimer();
+  }
+
+  function renderTable(){
+    tableBody.innerHTML = '';
+    state.rows.forEach(function(row){
+      var tr = document.createElement('tr');
+      tr.dataset.rowId = row.id;
+
+      var tdPart = document.createElement('td');
+      tdPart.className = 'part-cell';
+      tdPart.innerHTML = '<div class="part-inner">' + partSVG(row.classId, row.partType, row.color) +
+        '<span class="part-name">'+PART_NAMES[row.partType]+'</span></div>';
+      tr.appendChild(tdPart);
+
+      var tdColor = document.createElement('td');
+      tdColor.className = 'color-cell';
+      tdColor.innerHTML = '<div class="color-inner"><span class="color-dot" style="background:'+row.color+'"></span>' +
+        '<span class="color-name">'+COLOR_NAMES[row.color]+'</span></div>';
+      tr.appendChild(tdColor);
+
+      var tdDrop = document.createElement('td');
+      tdDrop.className = 'drop-cell';
+      var slot = document.createElement('div');
+      slot.className = 'drop-slot';
+      slot.dataset.rowId = row.id;
+      slot.textContent = 'Seret kepala ke sini';
+      tdDrop.appendChild(slot);
+      tr.appendChild(tdDrop);
+
+      tableBody.appendChild(tr);
+    });
+  }
+
+  function layoutTrayHeights(){
+    var tableWrap = gameArea.querySelector('.table-wrap');
+    var h = Math.max(tableWrap.offsetHeight, trayWrap.offsetHeight, 320);
+    gameArea.style.height = h + 'px';
+    trayWrap.style.minHeight = h + 'px';
+  }
+
+  function trayRandomSpot(){
+    var gRect = gameArea.getBoundingClientRect();
+    var tRect = trayWrap.getBoundingClientRect();
+    var localLeft = tRect.left - gRect.left;
+    var localTop = tRect.top - gRect.top + 34;
+    var w = tRect.width - 66;
+    var h = tRect.height - 34 - 60;
+    return {
+      x: localLeft + 8 + Math.random() * Math.max(10,w),
+      y: localTop + Math.random() * Math.max(10,h)
+    };
+  }
+
+  function buildTokens(){
+    dragLayer.innerHTML = '';
+    tokens = [];
+    var list = state.rows.map(function(row){ return row.classId; });
+    list.sort(function(){ return Math.random()-0.5; });
+
+    list.forEach(function(classId, idx){
+      var el = document.createElement('div');
+      el.className = 'head-token';
+      el.innerHTML = headSVG(classId);
+      el.dataset.classId = classId;
+      el.dataset.tokenId = 'tok'+idx;
+      el.dataset.placedRow = '';
+      dragLayer.appendChild(el);
+      var spot = trayRandomSpot();
+      el.style.left = spot.x + 'px';
+      el.style.top = spot.y + 'px';
+      tokens.push(el);
+      makeDraggable(el);
+    });
+  }
+
+  // ---------- DRAG & DROP ----------
+  function makeDraggable(el){
+    var dragging = false, offsetX = 0, offsetY = 0;
+
+    el.addEventListener('pointerdown', function(e){
+      if(state.locked) return;
+      dragging = true;
+      el.classList.add('dragging');
+      el.style.zIndex = 999;
+      el.setPointerCapture(e.pointerId);
+      var r = el.getBoundingClientRect();
+      offsetX = e.clientX - r.left;
+      offsetY = e.clientY - r.top;
+    });
+
+    el.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var gRect = gameArea.getBoundingClientRect();
+      var x = e.clientX - gRect.left - offsetX;
+      var y = e.clientY - gRect.top - offsetY;
+      x = Math.max(-10, Math.min(gRect.width - 46, x));
+      y = Math.max(-10, Math.min(gRect.height - 46, y));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+
+    function endDrag(e){
+      if(!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      el.style.zIndex = '';
+      try{ el.releasePointerCapture(e.pointerId); }catch(err){}
+      handleDrop(el);
+    }
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  }
+
+  function handleDrop(el){
+    var center = elCenter(el);
+    var targetSlot = null;
+    document.querySelectorAll('.drop-slot').forEach(function(slot){
+      var r = slot.getBoundingClientRect();
+      if(center.x >= r.left && center.x <= r.right && center.y >= r.top && center.y <= r.bottom){
+        targetSlot = slot;
+      }
+    });
+
+    var oldRow = el.dataset.placedRow;
+    if(oldRow){ state.occupancy[oldRow] = null; updateSlotVisual(oldRow); }
+
+    if(targetSlot){
+      var rowId = targetSlot.dataset.rowId;
+      var prevTokenId = state.occupancy[rowId];
+      if(prevTokenId && prevTokenId !== el.dataset.tokenId){
+        var prevToken = tokens.filter(function(t){ return t.dataset.tokenId === prevTokenId; })[0];
+        if(prevToken){
+          prevToken.dataset.placedRow = '';
+          var spot = trayRandomSpot();
+          prevToken.style.left = spot.x + 'px';
+          prevToken.style.top = spot.y + 'px';
+        }
+      }
+      state.occupancy[rowId] = el.dataset.tokenId;
+      el.dataset.placedRow = rowId;
+      placeTokenInSlot(el, targetSlot);
+      updateSlotVisual(rowId);
+    } else {
+      el.dataset.placedRow = '';
+      var s2 = trayRandomSpot();
+      el.style.left = s2.x + 'px';
+      el.style.top = s2.y + 'px';
+    }
+  }
+
+  function elCenter(el){
+    var r = el.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2 };
+  }
+
+  function placeTokenInSlot(el, slot){
+    var gRect = gameArea.getBoundingClientRect();
+    var sRect = slot.getBoundingClientRect();
+    var cx = sRect.left + sRect.width/2 - gRect.left;
+    var cy = sRect.top + sRect.height/2 - gRect.top;
+    el.style.left = (cx - 24) + 'px';
+    el.style.top = (cy - 24) + 'px';
+  }
+
+  function updateSlotVisual(rowId){
+    var slot = document.querySelector('.drop-slot[data-row-id="'+rowId+'"]');
+    if(!slot) return;
+    var occ = state.occupancy[rowId];
+    slot.classList.remove('correct','wrong');
+    if(occ){
+      slot.classList.add('filled');
+      slot.textContent = '';
+    } else {
+      slot.classList.remove('filled');
+      slot.textContent = 'Seret kepala ke sini';
+    }
+  }
+
+  // ---------- TIMER ----------
+  var ringFg = document.getElementById('ringFg');
+  var timerText = document.getElementById('timerText');
+  var CIRC = 2 * Math.PI * 24;
+  ringFg.style.strokeDasharray = CIRC;
+
+  function startTimer(){
+    state.remaining = state.seconds;
+    updateTimerUI();
+    clearInterval(state.timerId);
+    state.timerId = setInterval(function(){
+      state.remaining--;
+      updateTimerUI();
+      if(state.remaining <= 0){
+        clearInterval(state.timerId);
+        evaluate();
+      }
+    }, 1000);
+  }
+
+  function updateTimerUI(){
+    timerText.textContent = state.remaining;
+    var frac = state.remaining / state.seconds;
+    ringFg.style.strokeDashoffset = CIRC * (1 - frac);
+    ringFg.style.stroke = frac <= 0.2 ? '#D2554A' : '#E8A33D';
+  }
+
+  document.getElementById('finishBtn').addEventListener('click', function(){
+    clearInterval(state.timerId);
+    evaluate();
+  });
+
+  // ---------- EVALUATION ----------
+  function evaluate(){
+    state.locked = true;
+    tokens.forEach(function(t){ t.classList.add('locked'); });
+
+    var totalCorrect = 0;
+    var perClass = {};
+    state.classIds.forEach(function(c){ perClass[c] = { correct:0, total:0 }; });
+
+    state.rows.forEach(function(row){
+      perClass[row.classId].total++;
+      var tokId = state.occupancy[row.id];
+      var slot = document.querySelector('.drop-slot[data-row-id="'+row.id+'"]');
+      var isCorrect = false;
+      if(tokId){
+        var tok = tokens.filter(function(t){ return t.dataset.tokenId === tokId; })[0];
+        if(tok && tok.dataset.classId === row.classId) isCorrect = true;
+      }
+      slot.classList.remove('correct','wrong');
+      if(isCorrect){
+        slot.classList.add('correct');
+        totalCorrect++;
+        perClass[row.classId].correct++;
+      } else {
+        slot.classList.add('wrong');
+      }
+    });
+
+    var accuracy = Math.round((totalCorrect / state.rows.length) * 100);
+    var breakdown = state.classIds.map(function(c, i){
+      return {
+        color: ['#E8A33D','#3E7C7B','#8A6FDF'][i],
+        label: CLASS_DEFS[c].name,
+        correct: perClass[c].correct,
+        total: perClass[c].total
+      };
+    });
+    showResult(accuracy, breakdown);
+  }
+
+  // ---------- RESULT UI ----------
+  var resultOverlay = document.getElementById('resultOverlay');
+  var scoreRing = document.getElementById('scoreRing');
+  var scoreNum = document.getElementById('scoreNum');
+  var scoreMsg = document.getElementById('scoreMsg');
+  var breakdownEl = document.getElementById('breakdown');
+  var SCORE_CIRC = 2 * Math.PI * 34;
+  scoreRing.style.strokeDasharray = SCORE_CIRC;
+
+  function showResult(accuracy, breakdown){
+    scoreRing.style.strokeDashoffset = SCORE_CIRC * (1 - accuracy/100);
+    scoreRing.style.stroke = accuracy >= 85 ? '#3E7C7B' : (accuracy >= 60 ? '#E8A33D' : '#D2554A');
+    scoreNum.textContent = accuracy + '%';
+
+    var msg;
+    if(accuracy >= 90) msg = 'Luar biasa! Kamu berhasil mengenali pola ciri tiap kelas dengan sangat baik, seperti model klasifikasi yang terlatih.';
+    else if(accuracy >= 70) msg = 'Bagus! Sebagian besar sudah tepat. Coba perhatikan lagi kombinasi bentuk dan warna yang membingungkan.';
+    else msg = 'Belum optimal. Beberapa kelas berbagi warna yang sama \u2014 perhatikan bentuk bagian tubuhnya untuk membedakannya.';
+    scoreMsg.textContent = msg;
+
+    breakdownEl.innerHTML = '';
+    breakdown.forEach(function(b){
+      var row = document.createElement('div');
+      row.className = 'breakdown-row';
+      row.innerHTML =
+        '<span class="dot" style="background:'+b.color+'"></span>' +
+        '<span class="label">'+b.label+'</span>' +
+        '<span class="val">'+b.correct+'/'+b.total+'</span>';
+      breakdownEl.appendChild(row);
+    });
+
+    resultOverlay.classList.add('active');
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', function(){
+    resultOverlay.classList.remove('active');
+    startGame();
+  });
+
+  document.getElementById('menuBtn').addEventListener('click', function(){
+    resultOverlay.classList.remove('active');
+    clearInterval(state.timerId);
+    showScreen('menu');
+  });
+
+})();
+</script>
+</body>
+</html>
